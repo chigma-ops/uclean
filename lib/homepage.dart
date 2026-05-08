@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:pro_car/booking.dart';
-import 'wallet.dart';
 import 'profile.dart';
 import 'order.dart';
 import 'search_results_page.dart';
@@ -15,6 +16,24 @@ class _HomePageState extends State<HomePage> {
   int _selectedNavIndex = -1;
   bool _hasBooking = true;
 
+  // ── Logo banner flag ──
+  bool _showLogoBanner = false;
+
+  // ── Selected marker info banner ──
+  int? _selectedPinIndex;
+
+  final MapController _mapController = MapController();
+
+  static const LatLng _center = LatLng(47.9184676, 106.9177016);
+
+  final List<LatLng> _pins = const [
+    LatLng(47.9184676, 106.9177016),
+    LatLng(47.9210, 106.9050),
+    LatLng(47.9150, 106.9300),
+    LatLng(47.9230, 106.9250),
+    LatLng(47.9100, 106.9100),
+  ];
+
   final List<Map<String, dynamic>> _nearbyPlaces = [
     {
       'name': 'SparkleWash Downtown',
@@ -27,198 +46,526 @@ class _HomePageState extends State<HomePage> {
     },
     {
       'name': 'SparkleWash Uptown',
-      'address': '123 Khan-Uul, Ulaanbaatar',
-      'rating': 4.5,
-      'distance': '300m',
+      'address': '456 Sukhbaatar, Ulaanbaatar',
+      'rating': 4.2,
+      'distance': '600m',
       'price': '20k-30k',
       'isOpen': false,
       'hours': '8:00 AM - 9:00 PM',
     },
     {
       'name': 'AutoShine Pro',
-      'address': '123 Khan-Uul, Ulaanbaatar',
-      'rating': 4.5,
-      'distance': '300m',
-      'price': '20k-30k',
+      'address': '789 Chingeltei, Ulaanbaatar',
+      'rating': 4.7,
+      'distance': '1.2km',
+      'price': '25k-40k',
       'isOpen': true,
       'hours': '8:00 AM - 9:00 PM',
     },
     {
       'name': 'SparkleWash West',
-      'address': '123 Khan-Uul, Ulaanbaatar',
-      'rating': 4.5,
-      'distance': '300m',
+      'address': '12 Bayangol, Ulaanbaatar',
+      'rating': 4.3,
+      'distance': '1.8km',
       'price': '20k-30k',
       'isOpen': true,
-      'hours': '8:00 AM - 9:00 PM',
+      'hours': '9:00 AM - 8:00 PM',
     },
     {
       'name': 'SparkleWash East',
-      'address': '123 Khan-Uul, Ulaanbaatar',
-      'rating': 4.5,
-      'distance': '300m',
-      'price': '20k-30k',
+      'address': '34 Khanui, Ulaanbaatar',
+      'rating': 4.1,
+      'distance': '2.4km',
+      'price': '15k-25k',
       'isOpen': true,
-      'hours': '8:00 AM - 9:00 PM',
+      'hours': '8:00 AM - 10:00 PM',
     },
   ];
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          // Blue gradient background at top
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 160,
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFF0072DB),
-                    Color(0x000072DB),
-                  ],
-                ),
+  // ── Logo tap: show banner for 3 seconds ──
+  void _onLogoTap() {
+    setState(() => _showLogoBanner = true);
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _showLogoBanner = false);
+    });
+  }
+
+  // ── Show "Хаалттай байна" snackbar ──
+  void _showClosedBanner() {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.lock_clock, color: Colors.white, size: 18),
+            SizedBox(width: 10),
+            Text(
+              'Хаалттай байна',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Colors.white,
               ),
             ),
-          ),
-
-          // Top content (nav + search + booking card)
-          SafeArea(
-            child: Column(
-              children: [
-                _buildTopNav(),
-                _buildSearchBar(),
-                if (_hasBooking) _buildBookingCard(),
-              ],
-            ),
-          ),
-
-          // Draggable bottom sheet with nearby places
-          DraggableScrollableSheet(
-            initialChildSize: 0.28,
-            minChildSize: 0.28,
-            maxChildSize: 0.85,
-            builder: (context, scrollController) {
-              return Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(20)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 16,
-                      offset: Offset(0, -4),
-                    ),
-                  ],
-                ),
-                child: ListView(
-                  controller: scrollController,
-                  padding: EdgeInsets.zero,
-                  children: [
-                    // Drag handle
-                    Center(
-                      child: Container(
-                        margin: const EdgeInsets.only(top: 10, bottom: 12),
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: Text(
-                        'Ойрхон байршилууд',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ),
-
-                    ..._nearbyPlaces
-                        .map((place) => _buildPlaceRow(place))
-                        .toList(),
-
-                    const SizedBox(height: 20),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
+          ],
+        ),
+        backgroundColor: Colors.red.shade700,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  // ── Top navigation bar ────────────────────────────────────────────────────
+  void _onPinTap(int index) {
+    setState(() {
+      _selectedPinIndex = _selectedPinIndex == index ? null : index;
+    });
+  }
+
+  void _dismissBanner() => setState(() => _selectedPinIndex = null);
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _dismissBanner,
+      child: Scaffold(
+        body: Stack(
+          children: [
+            // ── FULL SCREEN MAP ─────────────────────────
+            Positioned.fill(
+              child: FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: _center,
+                  initialZoom: 13.5,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all,
+                  ),
+                  onTap: (_, __) => _dismissBanner(),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.example.pro_car',
+                    subdomains: const ['a', 'b', 'c'],
+                  ),
+                  MarkerLayer(
+                    markers: List.generate(_pins.length, (i) {
+                      final isSelected = _selectedPinIndex == i;
+                      return Marker(
+                        point: _pins[i],
+                        width: 44,
+                        height: 44,
+                        child: GestureDetector(
+                          onTap: () => _onPinTap(i),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? Colors.white
+                                  : const Color(0xFF0072DB),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: const Color(0xFF0072DB),
+                                width: 2.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF0072DB)
+                                      .withOpacity(0.4),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              Icons.water_drop_outlined,
+                              color: isSelected
+                                  ? const Color(0xFF0072DB)
+                                  : Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── ATTRIBUTION ─────────────────────────────
+            Positioned(
+              bottom: 8,
+              right: 8,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.75),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  '© OpenStreetMap contributors',
+                  style: TextStyle(fontSize: 9, color: Colors.black45),
+                ),
+              ),
+            ),
+
+            // ── MY LOCATION BUTTON ──────────────────────
+            Positioned(
+              right: 16,
+              bottom: 290,
+              child: GestureDetector(
+                onTap: () => _mapController.move(_center, 13.5),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.my_location,
+                      color: Color(0xFF0072DB), size: 22),
+                ),
+              ),
+            ),
+
+            // ── TOP UI OVERLAY ──────────────────────────
+            SafeArea(
+              child: Column(
+                children: [
+                  _buildTopNav(),
+                  _buildSearchBar(),
+                  if (_hasBooking) _buildBookingCard(),
+                ],
+              ),
+            ),
+
+            // ── LOGO BANNER ─────────────────────────────
+            if (_showLogoBanner)
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 68,
+                left: 16,
+                right: 16,
+                child: Material(
+                  color: Colors.transparent,
+                  child: AnimatedOpacity(
+                    opacity: _showLogoBanner ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 250),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0072DB),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0072DB).withOpacity(0.4),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.info_outline,
+                              color: Colors.white, size: 18),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'ProCar — Монголын шилдэг авто угаалгын апп',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            // ── INFO BANNER (shows above the selected pin) ──
+            if (_selectedPinIndex != null)
+              _buildInfoBanner(_selectedPinIndex!),
+
+            // ── DRAGGABLE BOTTOM SHEET ──────────────────
+            DraggableScrollableSheet(
+              initialChildSize: 0.28,
+              minChildSize: 0.28,
+              maxChildSize: 0.85,
+              builder: (context, scrollController) {
+                return Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(20)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 20,
+                        spreadRadius: 2,
+                        offset: Offset(0, -6),
+                      ),
+                    ],
+                  ),
+                  child: ListView(
+                    controller: scrollController,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      // Drag handle
+                      Center(
+                        child: Container(
+                          margin:
+                              const EdgeInsets.only(top: 10, bottom: 12),
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade300,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: Text(
+                          'Ойрхон байршилууд',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+
+                      ..._nearbyPlaces
+                          .map((place) => _buildPlaceRow(place))
+                          .toList(),
+
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── INFO BANNER (floating above pin) ─────────
+  Widget _buildInfoBanner(int index) {
+    final place = _nearbyPlaces[index];
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: MediaQuery.of(context).size.height * 0.32,
+      child: GestureDetector(
+        onTap: () {
+          _dismissBanner();
+          // Only navigate if open
+          if (place['isOpen'] == true) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => BookingPage(place: place),
+              ),
+            );
+          } else {
+            _showClosedBanner();
+          }
+        },
+        child: AnimatedOpacity(
+          opacity: _selectedPinIndex != null ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 200),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.15),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Icon
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF4FF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/images/car_wash.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+
+                // Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        place['name'],
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        place['address'],
+                        style: const TextStyle(
+                            fontSize: 12, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          _tag(
+                            place['isOpen'] ? 'Нээлттэй' : 'Хаалттай',
+                            place['isOpen']
+                                ? Colors.green.shade50
+                                : Colors.red.shade50,
+                            place['isOpen'] ? Colors.green : Colors.red,
+                          ),
+                          _tag(' ${place['distance']}',
+                              Colors.blue.shade50, Colors.blue),
+                          _tag('${place['price']}',
+                              Colors.purple.shade50, Colors.purple),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Rating + arrow
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.star,
+                            size: 14, color: Colors.orange),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${place['rating']}',
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        // Grey out the button if closed
+                        color: place['isOpen'] == true
+                            ? const Color(0xFF0072DB)
+                            : Colors.grey.shade400,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.arrow_forward,
+                          color: Colors.white, size: 14),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── TOP NAV ──────────────────────────────────
   Widget _buildTopNav() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
         children: [
-          // Logo container
+          // ── LOGO (tappable) ──
           Expanded(
-            child: Container(
-              height: 50,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Image.asset("assets/images/logo1.png", width: 30),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: Image.asset("assets/images/logo2.png",
-                                  height: 25),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 5),
-                        Image.asset("assets/images/logo3.png", width: 80),
-                      ],
+            child: GestureDetector(
+              onTap: _onLogoTap,
+              child: Container(
+                height: 50,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.10),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Image.asset('assets/images/logo1.png',
+                                  width: 30),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(bottom: 10),
+                                child: Image.asset(
+                                    'assets/images/logo2.png',
+                                    height: 25),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 5),
+                          Image.asset('assets/images/logo3.png',
+                              width: 80),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
 
           const SizedBox(width: 8),
-          _navIconButton(Icons.wallet, 0, onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const WalletPage()),
-            ).then((_) => setState(() => _selectedNavIndex = -1));
-          }),
 
-          const SizedBox(width: 8),
           _navIconButton(Icons.person_outline, 1, onTap: () {
             Navigator.push(
               context,
@@ -227,6 +574,7 @@ class _HomePageState extends State<HomePage> {
           }),
 
           const SizedBox(width: 8),
+
           _navIconButton(Icons.description_outlined, 2, onTap: () {
             Navigator.push(
               context,
@@ -253,7 +601,7 @@ class _HomePageState extends State<HomePage> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withOpacity(0.10),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -268,7 +616,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ── Search bar (tappable — opens SearchResultsPage) ───────────────────────
+  // ── SEARCH BAR ───────────────────────────────
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -288,7 +636,7 @@ class _HomePageState extends State<HomePage> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.08),
+                color: Colors.black.withOpacity(0.10),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -307,10 +655,8 @@ class _HomePageState extends State<HomePage> {
               ),
               Container(
                 margin: const EdgeInsets.only(right: 8),
-                width: 30,
-                height: 30,
                 child: const Icon(Icons.keyboard_arrow_down,
-                    color: Colors.black, size: 30),
+                    color: Colors.black, size: 28),
               ),
             ],
           ),
@@ -319,136 +665,123 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ── Active booking card ───────────────────────────────────────────────────
+  // ── BOOKING CARD ─────────────────────────────
   Widget _buildBookingCard() {
-  return Padding(
-    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-    child: Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF0072DB),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0072DB).withOpacity(0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            // Icon
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(50),
-              ),
-              child: const Icon(Icons.calendar_month,
-                  color: Colors.white, size: 20),
-            ),
-
-            const SizedBox(width: 12),
-
-            // Texts
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  RichText(
-                    text: const TextSpan(
-                      style: TextStyle(fontSize: 13, color: Colors.white70),
-                      children: [
-                        TextSpan(text: 'Таны захиалга '),
-                        TextSpan(
-                          text: 'Маргааш',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'BMW X5 - Signature...',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Fresh Car Wash',
-                    style: TextStyle(fontSize: 12, color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-
-            // ❌ CLOSE BUTTON
-            GestureDetector(
-              onTap: () => setState(() => _hasBooking = false),
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.close,
-                    color: Colors.white, size: 16),
-              ),
-            ),
-
-            const SizedBox(width: 8),
-
-            // ✅ FIXED ARROW BUTTON (NAVIGATES)
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const OrderPage(),
-                  ),
-                );
-              },
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.arrow_forward,
-                  color: Colors.white,
-                  size: 16,
-                ),
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF0072DB),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0072DB).withOpacity(0.35),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(50),
+                ),
+                child: const Icon(Icons.calendar_month,
+                    color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RichText(
+                      text: const TextSpan(
+                        style: TextStyle(
+                            fontSize: 13, color: Colors.white70),
+                        children: [
+                          TextSpan(text: 'Таны захиалга '),
+                          TextSpan(
+                            text: 'Маргааш',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'BMW X5 - Signature...',
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Fresh Car Wash',
+                      style:
+                          TextStyle(fontSize: 12, color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+              GestureDetector(
+                onTap: () => setState(() => _hasBooking = false),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.close,
+                      color: Colors.white, size: 16),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const OrderPage()),
+                ),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.arrow_forward,
+                      color: Colors.white, size: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-  // ── Place card ────────────────────────────────────────────────────────────
-   Widget _buildPlaceRow(Map<String, dynamic> place) {
+  // ── PLACE ROW ────────────────────────────────
+  Widget _buildPlaceRow(Map<String, dynamic> place) {
     return GestureDetector(
       onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => BookingPage(place: place),
-          ),
-        );
+        // If closed, show banner — do NOT navigate
+        if (place['isOpen'] == true) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => BookingPage(place: place)),
+          );
+        } else {
+          _showClosedBanner();
+        }
       },
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -467,39 +800,43 @@ class _HomePageState extends State<HomePage> {
         ),
         child: Row(
           children: [
-            // IMAGE ICON
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                color: Colors.grey.shade100,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.asset(
-                  "assets/images/car_wash.png",
-                  fit: BoxFit.cover,
+            // Image with opacity dim if closed
+            Opacity(
+              opacity: place['isOpen'] == true ? 1.0 : 0.5,
+              child: Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  color: Colors.grey.shade100,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/images/car_wash.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // NAME + RATING
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
                         child: Text(
                           place['name'],
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
+                            // Grey out name if closed
+                            color: place['isOpen'] == true
+                                ? Colors.black87
+                                : Colors.grey,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -516,48 +853,38 @@ class _HomePageState extends State<HomePage> {
                             const Icon(Icons.star,
                                 size: 14, color: Colors.orange),
                             const SizedBox(width: 2),
-                            Text(
-                              '${place['rating']}',
-                              style: const TextStyle(fontSize: 12),
-                            ),
+                            Text('${place['rating']}',
+                                style: const TextStyle(fontSize: 12)),
                           ],
                         ),
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 4),
-
                   Text(
                     place['address'],
                     style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                    ),
+                        fontSize: 12, color: Colors.grey),
                   ),
-
                   const SizedBox(height: 8),
-
-                  // TAGS
-                  Row(
+                  Wrap(
+                    spacing: 6,
                     children: [
                       _tag(
                         place['isOpen']
-                            ? "Open ${place['hours']}"
-                            : "Closed",
+                            ? 'Open ${place['hours']}'
+                            : 'Хаалттай байна',
                         place['isOpen']
                             ? Colors.green.shade50
                             : Colors.red.shade50,
                         place['isOpen'] ? Colors.green : Colors.red,
                       ),
-                      const SizedBox(width: 6),
-                      _tag("📍 ${place['distance']}", Colors.blue.shade50,
-                          Colors.blue),
-                      const SizedBox(width: 6),
-                      _tag("💰 ${place['price']}", Colors.purple.shade50,
-                          Colors.purple),
+                      _tag(' ${place['distance']}',
+                          Colors.blue.shade50, Colors.blue),
+                      _tag('${place['price']}',
+                          Colors.purple.shade50, Colors.purple),
                     ],
-                  )
+                  ),
                 ],
               ),
             ),
@@ -567,18 +894,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
   Widget _tag(String text, Color bg, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 10, color: color),
-      ),
+          color: bg, borderRadius: BorderRadius.circular(8)),
+      child: Text(text, style: TextStyle(fontSize: 10, color: color)),
     );
   }
 }

@@ -10,15 +10,49 @@ class AppointmentPage extends StatefulWidget {
     required this.place,
     required this.service,
   });
-
   @override
   State<AppointmentPage> createState() => _AppointmentPageState();
 }
-
 class _AppointmentPageState extends State<AppointmentPage> {
   int _selectedCar = -1;
   int _selectedDay = 0;
   int _selectedTime = 1;
+  DateTime? _customDate;
+  Future<void> _pickCustomDate() async {
+  final now = DateTime.now();
+
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: now,
+    firstDate: now,
+    lastDate: DateTime(now.year + 1),
+    builder: (context, child) {
+      return Theme(
+        data: ThemeData.light().copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: Color(0xFF0072DB),
+          ),
+        ),
+        child: child!,
+      );
+    },
+  );
+
+  if (picked != null) {
+    setState(() {
+      _customDate = picked;
+
+      // Update last item dynamically
+      _days[_days.length - 1] = {
+        'label': 'Сонгосон',
+        'date':
+            '${picked.year}/${picked.month.toString().padLeft(2, '0')}/${picked.day.toString().padLeft(2, '0')}',
+      };
+
+      _selectedDay = _days.length - 1;
+    });
+  }
+}
   String _selectedBranch = 'Зайсан салбар';
 
   final List<Map<String, dynamic>> _cars = [
@@ -34,10 +68,10 @@ class _AppointmentPageState extends State<AppointmentPage> {
   ];
 
   final List<String> _times = [
-    '10:00 - 22:00',
-    '10:00 - 22:00',
-    '10:00 - 22:00',
-    '10:00 - 22:00',
+    '10:00',
+    '12:00',
+    '14:00',
+    '16:00',
   ];
 
   final List<String> _branches = [
@@ -154,36 +188,40 @@ class _AppointmentPageState extends State<AppointmentPage> {
         centerTitle: true,
         leadingWidth: 60,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 16),
-          child: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade300),
-                borderRadius: BorderRadius.circular(10),
-                color: Colors.white,
-              ),
-              child: const Icon(
-                Icons.arrow_back_ios_rounded,
-                size: 16,
-                color: Colors.black,
+          padding: const EdgeInsets.only(left: 24),
+          child: CircleAvatar(
+            backgroundColor: Colors.white,
+            radius: 20,
+            child: GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: const Icon(Icons.arrow_back_ios_rounded,
+                    size: 20, color: Colors.black),
               ),
             ),
           ),
         ),
         title: const Text(
-          'Цаг захиалах',
+          "Цаг захиалах",
           style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
             color: Colors.black,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
           ),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: Colors.grey.shade200),
+          child: Container(
+            width: double.infinity,
+            height: 1,
+            color: Colors.grey.shade300,
+          ),
         ),
       ),
       body: Column(
@@ -356,7 +394,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
                         ),
                       ),
                     );
-                  }).toList(),
+                  }),
 
                   // ── ADD NEW CAR ────────────────────────────
                   GestureDetector(
@@ -420,7 +458,13 @@ class _AppointmentPageState extends State<AppointmentPage> {
                         final isSelected = _selectedDay == i;
                         final isLast = i == _days.length - 1;
                         return GestureDetector(
-                          onTap: () => setState(() => _selectedDay = i),
+                          onTap: () {
+  if (i == _days.length - 1) {
+    _pickCustomDate(); 
+  } else {
+    setState(() => _selectedDay = i);
+  }
+},
                           child: Container(
                             margin: const EdgeInsets.only(right: 8),
                             padding: const EdgeInsets.symmetric(
@@ -445,16 +489,14 @@ class _AppointmentPageState extends State<AppointmentPage> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.center,
                                   children: [
-                                    Text(
-                                      day['label']!,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: isSelected
-                                            ? Colors.white
-                                            : Colors.black87,
-                                      ),
-                                    ),
+                                  Text(
+  day['label']!,
+  style: TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: isSelected ? Colors.white : Colors.black87,
+  ),
+),
                                     Text(
                                       day['date']!,
                                       style: TextStyle(

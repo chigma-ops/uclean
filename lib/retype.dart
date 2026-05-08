@@ -245,7 +245,7 @@ class _RetypePasswordPageState extends State<RetypePasswordPage> {
               ),
               onPressed: _onSave,
               child: const Text(
-                'Хадаглах',
+                'Хадгалах',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

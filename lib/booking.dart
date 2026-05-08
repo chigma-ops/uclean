@@ -217,9 +217,9 @@ class _BookingPageState extends State<BookingPage> {
                                         ? const Color(0xFF34C759)
                                         : Colors.redAccent,
                                   ),
-                                  _tag('🔊 ${widget.place['distance']}',
+                                  _tag('${widget.place['distance']}',
                                       const Color(0xFFFFF8E1), Colors.orange),
-                                  _tag('🖥 ${widget.place['price']}',
+                                  _tag('${widget.place['price']}',
                                       const Color(0xFFE8F0FE),
                                       const Color(0xFF0072DB)),
                                 ],
@@ -392,7 +392,7 @@ class _BookingPageState extends State<BookingPage> {
                               ),
                             ),
                           );
-                        }).toList(),
+                        }),
 
                         const SizedBox(height: 8),
                       ],

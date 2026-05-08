@@ -242,7 +242,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
               fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 12),
-        ..._results.map((place) => _buildPlaceRow(place)).toList(),
+        ..._results.map((place) => _buildPlaceRow(place)),
       ],
     );
   }
@@ -378,10 +378,10 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    _tag('🔊 ${place['distance']}',
+                    _tag('${place['distance']}',
                         const Color(0xFFFFF8E1), Colors.orange),
                     const SizedBox(width: 4),
-                    _tag('🖥 ${place['price']}',
+                    _tag('${place['price']}',
                         const Color(0xFFE8F0FE), const Color(0xFF0072DB)),
                   ],
                 ),

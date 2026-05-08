@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'addcar.dart';
 import 'history.dart';
@@ -15,7 +17,6 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   bool isHidden = true;
 
-  // ✅ Profile state variables
   String userName = "";
   String userPhone = "(+976) 8061 6678";
   String userEmail = "";
@@ -45,8 +46,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   border: Border.all(color: Colors.grey),
                   borderRadius: BorderRadius.circular(100),
                 ),
-                child: const Icon(Icons.arrow_back_ios_rounded,
-                    size: 20, color: Colors.black),
+                child: const Icon(
+                  Icons.arrow_back_ios_rounded,
+                  size: 20,
+                  color: Colors.black,
+                ),
               ),
             ),
           ),
@@ -75,7 +79,6 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               const SizedBox(height: 20),
 
-              // ✅ User Info Card — now shows updated data
               Container(
                 padding: const EdgeInsets.all(10),
                 margin: const EdgeInsets.symmetric(horizontal: 10),
@@ -94,8 +97,11 @@ class _ProfilePageState extends State<ProfilePage> {
                         color: Colors.white30,
                         borderRadius: BorderRadius.circular(50),
                       ),
-                      child: const Icon(Icons.person,
-                          size: 30, color: Colors.white),
+                      child: const Icon(
+                        Icons.person,
+                        size: 30,
+                        color: Colors.white,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Column(
@@ -112,7 +118,9 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ),
                         Text(
-                          userName.isEmpty ? "Хэрэглэгчийн мэдээлэл дутуу" : userName,
+                          userName.isEmpty
+                              ? "Хэрэглэгчийн мэдээлэл дутуу"
+                              : userName,
                           style: const TextStyle(color: Colors.white70),
                         ),
                       ],
@@ -123,7 +131,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
               const SizedBox(height: 12),
 
-              // Wallet Card
               Container(
                 width: 345,
                 height: 145,
@@ -131,82 +138,105 @@ class _ProfilePageState extends State<ProfilePage> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                      color: const Color.fromARGB(255, 0, 113, 219)),
+                    color: const Color.fromARGB(255, 0, 113, 219),
+                  ),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset("assets/images/white.png",
-                          fit: BoxFit.cover),
-                      Container(
-                          color: const Color.fromARGB(34, 0, 113, 219)),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  "Хэтэвч",
-                                  style: TextStyle(
-                                      color: Color.fromARGB(
-                                          255, 0, 113, 219)),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(
+                      "assets/images/white.png",
+                      fit: BoxFit.cover,
+                    ),
+                    Container(
+                      color: const Color.fromARGB(34, 0, 113, 219),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                "Хэтэвч",
+                                style: TextStyle(
+                                  color: Color.fromARGB(255, 0, 113, 219),
                                 ),
-                                GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      isHidden = !isHidden;
-                                    });
-                                  },
-                                  child: Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      borderRadius:
-                                          BorderRadius.circular(4),
-                                      border: Border.all(
-                                        color: const Color.fromARGB(
-                                            255, 0, 113, 219),
-                                      ),
-                                      color: Colors.white,
-                                    ),
-                                    child: Icon(
-                                      isHidden
-                                          ? Icons.visibility_off_sharp
-                                          : Icons.remove_red_eye,
-                                      color: const Color.fromARGB(
-                                          255, 0, 113, 219),
-                                      size: 18,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              isHidden ? "*,***,*** ₮" : "1,250,000 ₮",
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 0, 113, 219),
-                                fontSize: 35,
-                                fontWeight: FontWeight.bold,
                               ),
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(
+                                    color:
+                                        const Color.fromARGB(255, 0, 113, 219),
+                                  ),
+                                  color: Colors.white,
+                                ),
+                                child: const Icon(
+                                  Icons.lock_outline,
+                                  color: Color.fromARGB(255, 0, 113, 219),
+                                  size: 18,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            "*,***,*** ₮",
+                            style: TextStyle(
+                              color: Color.fromARGB(255, 0, 113, 219),
+                              fontSize: 35,
+                              fontWeight: FontWeight.bold,
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                      child: Container(
+                        color: Colors.white.withOpacity(0.25),
+                      ),
+                    ),
+
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.92),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color.fromARGB(255, 0, 113, 219)
+                                .withOpacity(0.15),
+                          ),
+                        ),
+                        child: const Text(
+                          "Одоохондоо боломжгүй байна",
+                          style: TextStyle(
+                            color: Color.fromARGB(255, 0, 113, 219),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
 
               const SizedBox(height: 24),
 
-              // Menu Items
               Container(
                 width: 345,
                 decoration: BoxDecoration(
@@ -228,7 +258,6 @@ class _ProfilePageState extends State<ProfilePage> {
                                 initialName: userName,
                                 initialPhone: userPhone,
                                 initialEmail: userEmail,
-                                // ✅ Callback updates profile state
                                 onSave: (name, phone, email) {
                                   setState(() {
                                     userName = name;
@@ -249,7 +278,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const Addcar()),
+                              builder: (_) => const Addcar(),
+                            ),
                           );
                         },
                       ),
@@ -261,7 +291,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const NotifyPage()),
+                              builder: (_) => const NotifyPage(),
+                            ),
                           );
                         },
                       ),
@@ -273,7 +304,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const HistoryPage()),
+                              builder: (_) => const HistoryPage(),
+                            ),
                           );
                         },
                       ),
@@ -282,10 +314,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
 
-              // Logout Button
               Padding(
                 padding: const EdgeInsets.symmetric(
-                    vertical: 80, horizontal: 12),
+                  vertical: 60,
+                  horizontal: 12,
+                ),
                 child: GestureDetector(
                   onTap: () {
                     Navigator.push(
@@ -308,8 +341,10 @@ class _ProfilePageState extends State<ProfilePage> {
                             color: const Color.fromARGB(255, 244, 244, 245),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.exit_to_app,
-                              color: Colors.red),
+                          child: const Icon(
+                            Icons.exit_to_app,
+                            color: Colors.red,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         const Text(

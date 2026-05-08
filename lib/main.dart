@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:pro_car/signup.dart';
 import 'password.dart';
 
 void main() {
@@ -66,8 +67,6 @@ class _SplashLoginPageState extends State<SplashLoginPage>
         curve: Curves.easeOutCubic,
       ),
     );
-
-    // logo3 fades in at the same time as logo2 (same whiteController)
     _logo3Fade = CurvedAnimation(
       parent: _whiteController,
       curve: Curves.easeIn,
@@ -205,6 +204,29 @@ class _SplashLoginPageState extends State<SplashLoginPage>
                           ),
                         ),
                       ),
+                      TextButton(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SignUpPage()),
+    );
+  },
+  child: RichText(
+    text: const TextSpan(
+      style: TextStyle(fontSize: 14, color: Colors.black54),
+      children: [
+        TextSpan(text: "Бүртгэлгүй юу?  "),
+        TextSpan(
+          text: "Бүртгүүлэх",
+          style: TextStyle(
+            color: Color.fromARGB(255, 0, 113, 219),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  ),
+),
 
                       const SizedBox(height: 20),
 

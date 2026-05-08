@@ -15,7 +15,7 @@ class _PhotoPageState extends State<PhotoPage> {
   int selectedIndex = -1;
 
   List<String> images = [
-    "assets/images/white.jpg",
+    "assets/images/blue.png",
   ];
 
   /// take photo from camera

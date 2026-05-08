@@ -110,7 +110,7 @@ class BankPage extends StatelessWidget {
                       child: Image.asset(
                         bank['icon'],
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorBuilder: (_, _, _) => Container(
                           decoration: BoxDecoration(
                             color: Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(15),

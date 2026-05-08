@@ -84,15 +84,12 @@ class _PasswordPageState extends State<PasswordPage> {
             ),
 
             const Spacer(),
-
-            /// FORM at bottom
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  /// Phone number subtitle
                   Text(
                     widget.phoneNumber,
                     style: const TextStyle(
@@ -102,8 +99,6 @@ class _PasswordPageState extends State<PasswordPage> {
                   ),
 
                   const SizedBox(height: 10),
-
-                  /// Password field
                   TextField(
                     controller: _passwordController,
                     obscureText: _obscure,
@@ -130,14 +125,12 @@ class _PasswordPageState extends State<PasswordPage> {
                       ),
                     ),
                   ),
-
-                  /// Forgot password
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: _onForgotPassword,
                       child: const Text(
-                        "Нууц үг мартсан?",
+                        "Бүртгүүлэх?",
                         style: TextStyle(
                           color: Color.fromARGB(255, 0, 113, 219),
                           fontSize: 13,

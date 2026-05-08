@@ -38,8 +38,12 @@ class _OtpPageState extends State<OtpPage> {
 
   @override
   void dispose() {
-    for (final c in _controllers) c.dispose();
-    for (final f in _focusNodes) f.unfocus();
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.unfocus();
+    }
     _timer?.cancel();
     super.dispose();
   }
@@ -105,7 +109,9 @@ class _OtpPageState extends State<OtpPage> {
     } else {
       setState(() => _errorText = "Код буруу байна. Дахин оруулна уу.");
       // Clear all boxes and re-focus first
-      for (final c in _controllers) c.clear();
+      for (final c in _controllers) {
+        c.clear();
+      }
       _focusNodes[0].requestFocus();
     }
   }
@@ -113,7 +119,9 @@ class _OtpPageState extends State<OtpPage> {
   void _onResend() {
     _startTimer();
     setState(() => _errorText = null);
-    for (final c in _controllers) c.clear();
+    for (final c in _controllers) {
+      c.clear();
+    }
     _focusNodes[0].requestFocus();
   }
 
