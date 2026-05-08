@@ -5,6 +5,11 @@ import 'package:pro_car/booking.dart';
 import 'profile.dart';
 import 'order.dart';
 import 'search_results_page.dart';
+import 'payment_page.dart';
+
+// Global notifier to receive booking from payment flow
+final ValueNotifier<Map<String, dynamic>?> newBookingNotifier =
+    ValueNotifier(null);
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -14,16 +19,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedNavIndex = -1;
-  bool _hasBooking = true;
-
-  // ── Logo banner flag ──
+  bool _hasBooking = false;
+  Map<String, dynamic>? _activeOrder;
   bool _showLogoBanner = false;
-
-  // ── Selected marker info banner ──
   int? _selectedPinIndex;
 
   final MapController _mapController = MapController();
-
   static const LatLng _center = LatLng(47.9184676, 106.9177016);
 
   final List<LatLng> _pins = const [
@@ -32,6 +33,11 @@ class _HomePageState extends State<HomePage> {
     LatLng(47.9150, 106.9300),
     LatLng(47.9230, 106.9250),
     LatLng(47.9100, 106.9100),
+    LatLng(47.9260, 106.9150),
+    LatLng(47.9080, 106.9350),
+    LatLng(47.9300, 106.9400),
+    LatLng(47.9050, 106.8950),
+    LatLng(47.9170, 106.9450),
   ];
 
   final List<Map<String, dynamic>> _nearbyPlaces = [
@@ -80,9 +86,81 @@ class _HomePageState extends State<HomePage> {
       'isOpen': true,
       'hours': '8:00 AM - 10:00 PM',
     },
+    {
+      'name': 'AquaWash Center',
+      'address': '78 Songinokhairkhan, Ulaanbaatar',
+      'rating': 4.4,
+      'distance': '2.9km',
+      'price': '18k-28k',
+      'isOpen': true,
+      'hours': '8:00 AM - 9:00 PM',
+    },
+    {
+      'name': 'CleanDrive Express',
+      'address': '90 Nalaikh, Ulaanbaatar',
+      'rating': 4.0,
+      'distance': '3.3km',
+      'price': '15k-22k',
+      'isOpen': false,
+      'hours': '9:00 AM - 7:00 PM',
+    },
+    {
+      'name': 'PureWash Premium',
+      'address': '55 Sukhbaatar District, Ulaanbaatar',
+      'rating': 4.8,
+      'distance': '3.7km',
+      'price': '30k-50k',
+      'isOpen': true,
+      'hours': '7:00 AM - 10:00 PM',
+    },
+    {
+      'name': 'QuickShine Auto',
+      'address': '22 Bayanzurkh, Ulaanbaatar',
+      'rating': 3.9,
+      'distance': '4.1km',
+      'price': '12k-20k',
+      'isOpen': true,
+      'hours': '8:00 AM - 8:00 PM',
+    },
+    {
+      'name': 'StarWash Deluxe',
+      'address': '101 Khan-Uul District, Ulaanbaatar',
+      'rating': 4.6,
+      'distance': '4.5km',
+      'price': '25k-45k',
+      'isOpen': true,
+      'hours': '8:00 AM - 10:00 PM',
+    },
   ];
 
-  // ── Logo tap: show banner for 3 seconds ──
+  @override
+  void initState() {
+    super.initState();
+    newBookingNotifier.addListener(_onNewBooking);
+  }
+
+  // ── FIX: clear notifier FIRST, then setState so the listener
+  //         never re-fires during the rebuild, and mounted guard
+  //         prevents calling setState on a disposed widget.
+  void _onNewBooking() {
+    final order = newBookingNotifier.value;
+    if (order != null) {
+      newBookingNotifier.value = null; // clear before setState
+      if (mounted) {
+        setState(() {
+          _activeOrder = order;
+          _hasBooking = true;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    newBookingNotifier.removeListener(_onNewBooking);
+    super.dispose();
+  }
+
   void _onLogoTap() {
     setState(() => _showLogoBanner = true);
     Future.delayed(const Duration(seconds: 3), () {
@@ -90,7 +168,6 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  // ── Show "Хаалттай байна" snackbar ──
   void _showClosedBanner() {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -112,9 +189,8 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: Colors.red.shade700,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -130,6 +206,8 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top;
+
     return GestureDetector(
       onTap: _dismissBanner,
       child: Scaffold(
@@ -152,7 +230,6 @@ class _HomePageState extends State<HomePage> {
                     urlTemplate:
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.example.pro_car',
-                    subdomains: const ['a', 'b', 'c'],
                   ),
                   MarkerLayer(
                     markers: List.generate(_pins.length, (i) {
@@ -183,12 +260,18 @@ class _HomePageState extends State<HomePage> {
                                 ),
                               ],
                             ),
-                            child: Icon(
-                              Icons.water_drop_outlined,
-                              color: isSelected
-                                  ? const Color(0xFF0072DB)
-                                  : Colors.white,
-                              size: 20,
+                            child: ClipOval(
+                              child: Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Image.asset(
+                                  'assets/images/waterdrop.png',
+                                  fit: BoxFit.contain,
+                                  color: isSelected
+                                      ? const Color(0xFF0072DB)
+                                      : Colors.white,
+                                  colorBlendMode: BlendMode.srcIn,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -196,6 +279,30 @@ class _HomePageState extends State<HomePage> {
                     }),
                   ),
                 ],
+              ),
+            ),
+
+            // ── BLUE GRADIENT OVERLAY (top) ─────────────
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: topPadding + 220,
+              child: IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        const Color(0xFF0072DB).withOpacity(0.85),
+                        const Color(0xFF0072DB).withOpacity(0.4),
+                        const Color(0xFF0072DB).withOpacity(0.0),
+                      ],
+                      stops: const [0.0, 0.6, 1.0],
+                    ),
+                  ),
+                ),
               ),
             ),
 
@@ -257,7 +364,7 @@ class _HomePageState extends State<HomePage> {
             // ── LOGO BANNER ─────────────────────────────
             if (_showLogoBanner)
               Positioned(
-                top: MediaQuery.of(context).padding.top + 68,
+                top: topPadding + 68,
                 left: 16,
                 right: 16,
                 child: Material(
@@ -273,7 +380,8 @@ class _HomePageState extends State<HomePage> {
                         borderRadius: BorderRadius.circular(14),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF0072DB).withOpacity(0.4),
+                            color:
+                                const Color(0xFF0072DB).withOpacity(0.4),
                             blurRadius: 14,
                             offset: const Offset(0, 4),
                           ),
@@ -301,7 +409,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
 
-            // ── INFO BANNER (shows above the selected pin) ──
+            // ── INFO BANNER ─────────────────────────────
             if (_selectedPinIndex != null)
               _buildInfoBanner(_selectedPinIndex!),
 
@@ -329,7 +437,6 @@ class _HomePageState extends State<HomePage> {
                     controller: scrollController,
                     padding: EdgeInsets.zero,
                     children: [
-                      // Drag handle
                       Center(
                         child: Container(
                           margin:
@@ -342,7 +449,6 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
-
                       const Padding(
                         padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
                         child: Text(
@@ -354,11 +460,9 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
-
                       ..._nearbyPlaces
                           .map((place) => _buildPlaceRow(place))
                           .toList(),
-
                       const SizedBox(height: 20),
                     ],
                   ),
@@ -371,7 +475,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ── INFO BANNER (floating above pin) ─────────
+  // ── INFO BANNER ──────────────────────────────
   Widget _buildInfoBanner(int index) {
     final place = _nearbyPlaces[index];
     return Positioned(
@@ -381,13 +485,11 @@ class _HomePageState extends State<HomePage> {
       child: GestureDetector(
         onTap: () {
           _dismissBanner();
-          // Only navigate if open
           if (place['isOpen'] == true) {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => BookingPage(place: place),
-              ),
+                  builder: (_) => BookingPage(place: place)),
             );
           } else {
             _showClosedBanner();
@@ -411,7 +513,6 @@ class _HomePageState extends State<HomePage> {
             ),
             child: Row(
               children: [
-                // Icon
                 Container(
                   width: 48,
                   height: 48,
@@ -428,8 +529,6 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 const SizedBox(width: 12),
-
-                // Info
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,7 +556,9 @@ class _HomePageState extends State<HomePage> {
                             place['isOpen']
                                 ? Colors.green.shade50
                                 : Colors.red.shade50,
-                            place['isOpen'] ? Colors.green : Colors.red,
+                            place['isOpen']
+                                ? Colors.green
+                                : Colors.red,
                           ),
                           _tag(' ${place['distance']}',
                               Colors.blue.shade50, Colors.blue),
@@ -468,8 +569,6 @@ class _HomePageState extends State<HomePage> {
                     ],
                   ),
                 ),
-
-                // Rating + arrow
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -481,7 +580,8 @@ class _HomePageState extends State<HomePage> {
                         Text(
                           '${place['rating']}',
                           style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.bold),
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -489,7 +589,6 @@ class _HomePageState extends State<HomePage> {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        // Grey out the button if closed
                         color: place['isOpen'] == true
                             ? const Color(0xFF0072DB)
                             : Colors.grey.shade400,
@@ -514,14 +613,13 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
         children: [
-          // ── LOGO (tappable) ──
           Expanded(
             child: GestureDetector(
               onTap: _onLogoTap,
               child: Container(
                 height: 50,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Colors.white.withOpacity(0.92),
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
@@ -563,18 +661,14 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-
           const SizedBox(width: 8),
-
           _navIconButton(Icons.person_outline, 1, onTap: () {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const ProfilePage()),
             ).then((_) => setState(() => _selectedNavIndex = -1));
           }),
-
           const SizedBox(width: 8),
-
           _navIconButton(Icons.description_outlined, 2, onTap: () {
             Navigator.push(
               context,
@@ -586,7 +680,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _navIconButton(IconData icon, int index, {VoidCallback? onTap}) {
+  Widget _navIconButton(IconData icon, int index,
+      {VoidCallback? onTap}) {
     final isSelected = _selectedNavIndex == index;
     return GestureDetector(
       onTap: () {
@@ -597,7 +692,9 @@ class _HomePageState extends State<HomePage> {
         width: 46,
         height: 46,
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0072DB) : Colors.white,
+          color: isSelected
+              ? const Color(0xFF0072DB)
+              : Colors.white.withOpacity(0.92),
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
@@ -625,14 +722,15 @@ class _HomePageState extends State<HomePage> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const SearchResultsPage(initialQuery: ''),
+              builder: (_) =>
+                  const SearchResultsPage(initialQuery: ''),
             ),
           );
         },
         child: Container(
           height: 46,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withOpacity(0.92),
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
@@ -650,7 +748,8 @@ class _HomePageState extends State<HomePage> {
               const Expanded(
                 child: Text(
                   'Авто угаалга хайх...',
-                  style: TextStyle(color: Colors.black38, fontSize: 14),
+                  style:
+                      TextStyle(color: Colors.black38, fontSize: 14),
                 ),
               ),
               Container(
@@ -667,6 +766,7 @@ class _HomePageState extends State<HomePage> {
 
   // ── BOOKING CARD ─────────────────────────────
   Widget _buildBookingCard() {
+    if (_activeOrder == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Container(
@@ -682,7 +782,8 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
               Container(
@@ -701,14 +802,14 @@ class _HomePageState extends State<HomePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
+                      text: TextSpan(
+                        style: const TextStyle(
                             fontSize: 13, color: Colors.white70),
                         children: [
-                          TextSpan(text: 'Таны захиалга '),
+                          const TextSpan(text: 'Таны захиалга '),
                           TextSpan(
-                            text: 'Маргааш',
-                            style: TextStyle(
+                            text: _activeOrder!['dateTime'] ?? '',
+                            style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white),
                           ),
@@ -716,24 +817,27 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'BMW X5 - Signature...',
-                      style: TextStyle(
+                    Text(
+                      _activeOrder!['carName'] ?? '',
+                      style: const TextStyle(
                           fontSize: 13,
                           color: Colors.white,
                           fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Fresh Car Wash',
-                      style:
-                          TextStyle(fontSize: 12, color: Colors.white70),
+                    Text(
+                      _activeOrder!['placeName'] ?? '',
+                      style: const TextStyle(
+                          fontSize: 12, color: Colors.white70),
                     ),
                   ],
                 ),
               ),
               GestureDetector(
-                onTap: () => setState(() => _hasBooking = false),
+                onTap: () => setState(() {
+                  _hasBooking = false;
+                  _activeOrder = null;
+                }),
                 child: Container(
                   width: 32,
                   height: 32,
@@ -749,7 +853,10 @@ class _HomePageState extends State<HomePage> {
               GestureDetector(
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const OrderPage()),
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        OrderPage(initialOrder: _activeOrder),
+                  ),
                 ),
                 child: Container(
                   width: 32,
@@ -773,11 +880,11 @@ class _HomePageState extends State<HomePage> {
   Widget _buildPlaceRow(Map<String, dynamic> place) {
     return GestureDetector(
       onTap: () {
-        // If closed, show banner — do NOT navigate
         if (place['isOpen'] == true) {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => BookingPage(place: place)),
+            MaterialPageRoute(
+                builder: (_) => BookingPage(place: place)),
           );
         } else {
           _showClosedBanner();
@@ -800,7 +907,6 @@ class _HomePageState extends State<HomePage> {
         ),
         child: Row(
           children: [
-            // Image with opacity dim if closed
             Opacity(
               opacity: place['isOpen'] == true ? 1.0 : 0.5,
               child: Container(
@@ -833,7 +939,6 @@ class _HomePageState extends State<HomePage> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            // Grey out name if closed
                             color: place['isOpen'] == true
                                 ? Colors.black87
                                 : Colors.grey,
@@ -854,7 +959,8 @@ class _HomePageState extends State<HomePage> {
                                 size: 14, color: Colors.orange),
                             const SizedBox(width: 2),
                             Text('${place['rating']}',
-                                style: const TextStyle(fontSize: 12)),
+                                style:
+                                    const TextStyle(fontSize: 12)),
                           ],
                         ),
                       ),
@@ -877,7 +983,9 @@ class _HomePageState extends State<HomePage> {
                         place['isOpen']
                             ? Colors.green.shade50
                             : Colors.red.shade50,
-                        place['isOpen'] ? Colors.green : Colors.red,
+                        place['isOpen']
+                            ? Colors.green
+                            : Colors.red,
                       ),
                       _tag(' ${place['distance']}',
                           Colors.blue.shade50, Colors.blue),

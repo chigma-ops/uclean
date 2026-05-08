@@ -9,12 +9,16 @@ class CarEntry {
   final String brand;
   final String model;
   final String plate;
+  final String color;
+  final String year;
   final List<String?> images;
 
   const CarEntry({
     required this.brand,
     required this.model,
     required this.plate,
+    required this.color,
+    required this.year,
     required this.images,
   });
 }
@@ -38,8 +42,6 @@ class Addcar extends StatefulWidget {
 }
 
 class _AddcarState extends State<Addcar> {
-  
-  // ── Navigate to Car page and wait for result ──
   Future<void> _goToAddCar() async {
     final result = await Navigator.push<CarEntry>(
       context,
@@ -50,7 +52,6 @@ class _AddcarState extends State<Addcar> {
     }
   }
 
-  // ── DELETE FUNCTION (Your Original Logic Preserved) ──
   void _deleteCar(int index) {
     showDialog(
       context: context,
@@ -72,17 +73,15 @@ class _AddcarState extends State<Addcar> {
           ),
           TextButton(
             onPressed: () {
-              // We wrap the removal in setState to trigger a UI rebuild
-              setState(() {
-                CarStore.cars.removeAt(index);
-              });
+              setState(() => CarStore.cars.removeAt(index));
               Navigator.pop(context);
-              
-              // Optional: Logic improvement - Show a brief confirmation snackbar
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Амжилттай устгагдлаа'),
-                  duration: Duration(seconds: 2),
+                SnackBar(
+                  content: const Text('Амжилттай устгагдлаа'),
+                  duration: const Duration(seconds: 2),
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
                 ),
               );
             },
@@ -96,8 +95,6 @@ class _AddcarState extends State<Addcar> {
 
   @override
   Widget build(BuildContext context) {
-    const double horizontalPadding = 24;
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -106,7 +103,7 @@ class _AddcarState extends State<Addcar> {
         centerTitle: true,
         leadingWidth: 60,
         leading: Padding(
-          padding: const EdgeInsets.only(left: horizontalPadding),
+          padding: const EdgeInsets.only(left: 16),
           child: GestureDetector(
             onTap: () => Navigator.pop(context),
             child: Center(
@@ -115,10 +112,10 @@ class _AddcarState extends State<Addcar> {
                 height: 36,
                 decoration: BoxDecoration(
                   border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(100),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Icon(Icons.arrow_back_ios_rounded,
-                    size: 16, color: Colors.black),
+                    size: 15, color: Colors.black87),
               ),
             ),
           ),
@@ -130,212 +127,225 @@ class _AddcarState extends State<Addcar> {
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(
-            width: double.infinity,
-            height: 1,
-            color: Colors.grey.shade300,
+          child: Container(height: 1, color: Colors.grey.shade200),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.grey.shade200),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── CAR LIST ──
+              if (CarStore.cars.isNotEmpty)
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: CarStore.cars.length,
+                  separatorBuilder: (_, __) => Divider(
+                    height: 1,
+                    color: Colors.grey.shade200,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  itemBuilder: (_, i) => _CarRow(
+                    car: CarStore.cars[i],
+                    isFirst: i == 0,
+                    isLast: i == CarStore.cars.length - 1 &&
+                        CarStore.cars.isNotEmpty,
+                    onDelete: () => _deleteCar(i),
+                    onTap: () {
+                      // Navigate to car detail / edit if needed
+                    },
+                  ),
+                ),
+
+              // ── DIVIDER between list and add row ──
+              if (CarStore.cars.isNotEmpty)
+                Divider(
+                    height: 1,
+                    color: Colors.grey.shade200,
+                    indent: 16,
+                    endIndent: 16),
+
+              // ── ADD ROW ──
+              _AddCarRow(
+                onTap: _goToAddCar,
+                isOnlyItem: CarStore.cars.isEmpty,
+              ),
+            ],
           ),
         ),
       ),
-      body: Column(
-        children: [
-          // ── ADD BUTTON ─────────────────────
-          Padding(
-            padding: const EdgeInsets.all(horizontalPadding),
-            child: GestureDetector(
-              onTap: _goToAddCar,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                width: double.infinity,
-                height: 60,
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.black),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Icon(Icons.add_circle_outline_rounded),
-                    ),
-                    const Text('Машин шинээр бүртгэх', 
-                      style: TextStyle(fontWeight: FontWeight.w500)),
-                    const Icon(Icons.arrow_circle_right_sharp),
-                  ],
-                ),
-              ),
-            ),
-          ),
+    );
+  }
+}
 
-          // ── CAR LIST ───────────────────────
-          Expanded(
-            child: CarStore.cars.isEmpty
-                ? _emptyState()
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                    itemCount: CarStore.cars.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (_, i) => _CarCard(
-                      car: CarStore.cars[i],
-                      onDelete: () => _deleteCar(i),
-                    ),
-                  ),
-          ),
-        ],
+// ─────────────────────────────────────────────
+// CAR ROW  (matches image style)
+// ─────────────────────────────────────────────
+class _CarRow extends StatelessWidget {
+  final CarEntry car;
+  final bool isFirst;
+  final bool isLast;
+  final VoidCallback onDelete;
+  final VoidCallback onTap;
+
+  const _CarRow({
+    required this.car,
+    required this.isFirst,
+    required this.isLast,
+    required this.onDelete,
+    required this.onTap,
+  });
+
+  Widget _thumbnail() {
+    final path = car.images.isNotEmpty ? car.images[0] : null;
+    if (path == null) {
+      return Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(Icons.directions_car_outlined,
+            color: Colors.grey.shade400, size: 26),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: 52,
+        height: 52,
+        child: path.startsWith('assets/')
+            ? Image.asset(path, fit: BoxFit.cover)
+            : Image.file(File(path), fit: BoxFit.cover),
       ),
     );
   }
 
-  Widget _emptyState() => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.directions_car_outlined,
-                size: 64, color: Colors.grey.shade300),
-            const SizedBox(height: 12),
-            Text(
-              'Машин бүртгэгдээгүй байна',
-              style: TextStyle(color: Colors.grey.shade400, fontSize: 14),
-            ),
-          ],
+  @override
+  Widget build(BuildContext context) {
+    // Round top corners only for first item, bottom for last
+    final radius = BorderRadius.only(
+      topLeft: isFirst ? const Radius.circular(16) : Radius.zero,
+      topRight: isFirst ? const Radius.circular(16) : Radius.zero,
+    );
+
+    return GestureDetector(
+      onTap: onTap,
+      onLongPress: onDelete,
+      child: Container(
+        decoration: BoxDecoration(borderRadius: radius),
+        child: Padding(
+          padding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              // Thumbnail
+              _thumbnail(),
+              const SizedBox(width: 14),
+              // Text
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${car.brand} ${car.model}',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${car.plate}  -  ${car.color}  -  ${car.year}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Chevron
+              Icon(Icons.chevron_right,
+              
+                  color: Colors.grey.shade400, size: 22),
+            ],
+          ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────
-// CAR CARD WIDGET
+// ADD CAR ROW  (bottom row with + icon)
 // ─────────────────────────────────────────────
-class _CarCard extends StatelessWidget {
-  final CarEntry car;
-  final VoidCallback onDelete;
+class _AddCarRow extends StatelessWidget {
+  final VoidCallback onTap;
+  final bool isOnlyItem;
 
-  const _CarCard({required this.car, required this.onDelete});
-
-  Widget _img(String? path) {
-    if (path == null) {
-      return Container(
-        color: Colors.grey.shade100,
-        child: Icon(Icons.image_not_supported_outlined,
-            color: Colors.grey.shade300),
-      );
-    }
-    if (path.startsWith('assets/')) return Image.asset(path, fit: BoxFit.cover);
-    return Image.file(File(path), fit: BoxFit.cover);
-  }
+  const _AddCarRow({required this.onTap, required this.isOnlyItem});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade200),
-        borderRadius: BorderRadius.circular(16),
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── THUMBNAIL ROW ─────────────────
-          ClipRRect(
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(15)),
-            child: SizedBox(
-              height: 100,
-              child: Row(
-                children: List.generate(3, (i) {
-                  return Expanded(
-                    child: Container(
-                      decoration: i > 0
-                          ? BoxDecoration(
-                              border: Border(
-                                left: BorderSide(
-                                    color: Colors.grey.shade200, width: 1),
-                              ),
-                            )
-                          : null,
-                      child: i < car.images.length ? _img(car.images[i]) : _img(null),
-                    ),
-                  );
-                }),
+    final radius = BorderRadius.only(
+      topLeft: isOnlyItem ? const Radius.circular(16) : Radius.zero,
+      topRight: isOnlyItem ? const Radius.circular(16) : Radius.zero,
+      bottomLeft: const Radius.circular(16),
+      bottomRight: const Radius.circular(16),
+    );
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(borderRadius: radius),
+        padding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.add,
+                  color: Colors.grey.shade600, size: 26),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                'Машин шинээр бүртгэх',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey.shade700,
+                ),
               ),
             ),
-          ),
-
-          // ── INFO ROW ──────────────────────
-          Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEEF4FF),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.directions_car_outlined,
-                      size: 20, color: Color(0xFF0072DB)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${car.brand}  ·  ${car.model}',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: Colors.black87),
-                      ),
-                      const SizedBox(height: 2),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          car.plate.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                GestureDetector(
-                  onTap: onDelete,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(Icons.delete_outline,
-                        size: 18, color: Colors.red.shade400),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+            Icon(Icons.chevron_right,
+                color: Colors.grey.shade400, size: 22),
+          ],
+        ),
       ),
     );
   }

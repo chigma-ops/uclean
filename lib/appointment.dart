@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:pro_car/addcar.dart';
 import 'package:pro_car/payment_page.dart';
 
 class AppointmentPage extends StatefulWidget {
@@ -10,63 +12,28 @@ class AppointmentPage extends StatefulWidget {
     required this.place,
     required this.service,
   });
+
   @override
   State<AppointmentPage> createState() => _AppointmentPageState();
 }
+
 class _AppointmentPageState extends State<AppointmentPage> {
   int _selectedCar = -1;
   int _selectedDay = 0;
-  int _selectedTime = 1;
+  int _selectedTime = 0;
   DateTime? _customDate;
-  Future<void> _pickCustomDate() async {
-  final now = DateTime.now();
 
-  final picked = await showDatePicker(
-    context: context,
-    initialDate: now,
-    firstDate: now,
-    lastDate: DateTime(now.year + 1),
-    builder: (context, child) {
-      return Theme(
-        data: ThemeData.light().copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: Color(0xFF0072DB),
-          ),
-        ),
-        child: child!,
-      );
-    },
-  );
-
-  if (picked != null) {
-    setState(() {
-      _customDate = picked;
-
-      // Update last item dynamically
-      _days[_days.length - 1] = {
-        'label': 'Сонгосон',
-        'date':
-            '${picked.year}/${picked.month.toString().padLeft(2, '0')}/${picked.day.toString().padLeft(2, '0')}',
-      };
-
-      _selectedDay = _days.length - 1;
-    });
-  }
-}
-  String _selectedBranch = 'Зайсан салбар';
-
-  final List<Map<String, dynamic>> _cars = [
-    {'name': 'Ford Mustang', 'plate': 'UB-1399', 'color': 'Silver', 'year': '2024', 'image': 'assets/images/car.jpg'},
-    {'name': 'BMW M3', 'plate': 'UB-1399', 'color': 'Silver', 'year': '2024', 'image': 'assets/images/car.jpg'},
-    {'name': 'Audi A7', 'plate': 'UB-1399', 'color': 'Silver', 'year': '2024', 'image': 'assets/images/car.jpg'},
+  // ── Branches ─────────────────────────────────
+  final List<String> _branches = [
+    'Яармаг салбар',
+    'Цайз салбар',
+    'Хороолол салбар',
+    'Зайсан салбар',
   ];
 
-  final List<Map<String, String>> _days = [
-    {'label': 'Өнөөдөр', 'date': '2026/03/17'},
-    {'label': 'Маргааш', 'date': '2026/03/18'},
-    {'label': 'Өдөр сонгох', 'date': '2026/03/18'},
-  ];
+  late String _selectedBranch;
 
+  // ── Times ─────────────────────────────────────
   final List<String> _times = [
     '10:00',
     '12:00',
@@ -74,12 +41,57 @@ class _AppointmentPageState extends State<AppointmentPage> {
     '16:00',
   ];
 
-  final List<String> _branches = [
-    'Яармаг салбар',
-    'Цайз салбар',
-    'Хороолол салбар',
-  ];
+  // ── Days (built dynamically) ──────────────────
+  late List<Map<String, String>> _days;
 
+  String _formatDate(DateTime d) =>
+      '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+
+  void _buildDays([DateTime? custom]) {
+    final now = DateTime.now();
+    final tomorrow = now.add(const Duration(days: 1));
+    _days = [
+      {'label': 'Өнөөдөр', 'date': _formatDate(now)},
+      {'label': 'Маргааш', 'date': _formatDate(tomorrow)},
+      {
+        'label': custom != null ? 'Сонгосон' : 'Өдөр сонгох',
+        'date': custom != null ? _formatDate(custom) : _formatDate(tomorrow),
+      },
+    ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedBranch = _branches.first;
+    _buildDays();
+  }
+
+  // ── Custom date picker ────────────────────────
+  Future<void> _pickCustomDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _customDate ?? now,
+      firstDate: now,
+      lastDate: DateTime(now.year + 1),
+      builder: (context, child) => Theme(
+        data: ThemeData.light().copyWith(
+          colorScheme: const ColorScheme.light(primary: Color(0xFF0072DB)),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) {
+      setState(() {
+        _customDate = picked;
+        _buildDays(picked);
+        _selectedDay = _days.length - 1;
+      });
+    }
+  }
+
+  // ── Branch bottom sheet ───────────────────────
   void _showBranchSheet() {
     showModalBottomSheet(
       context: context,
@@ -87,99 +99,128 @@ class _AppointmentPageState extends State<AppointmentPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(height: 16),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade200),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    children: _branches.asMap().entries.map((entry) {
-                      final i = entry.key;
-                      final branch = entry.value;
-                      final isLast = i == _branches.length - 1;
-                      final isSelected = _selectedBranch == branch;
-                      return Column(
-                        children: [
-                          GestureDetector(
-                            onTap: () {
-                              setState(() => _selectedBranch = branch);
-                              Navigator.pop(context);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 16),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.garage_outlined,
-                                      size: 22, color: Colors.black54),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Text(
-                                      branch,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        color: isSelected
-                                            ? const Color(0xFF0072DB)
-                                            : Colors.black87,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w600
-                                            : FontWeight.normal,
-                                      ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade200),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: _branches.asMap().entries.map((entry) {
+                    final i = entry.key;
+                    final branch = entry.value;
+                    final isLast = i == _branches.length - 1;
+                    final isSelected = _selectedBranch == branch;
+                    return Column(
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            setState(() => _selectedBranch = branch);
+                            Navigator.pop(context);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 16),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.garage_outlined,
+                                    size: 22, color: Colors.black54),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    branch,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: isSelected
+                                          ? const Color(0xFF0072DB)
+                                          : Colors.black87,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.normal,
                                     ),
                                   ),
-                                  Radio<String>(
-                                    value: branch,
-                                    groupValue: _selectedBranch,
-                                    onChanged: (v) {
-                                      setState(() => _selectedBranch = v!);
-                                      Navigator.pop(context);
-                                    },
-                                    activeColor: const Color(0xFF0072DB),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                Radio<String>(
+                                  value: branch,
+                                  groupValue: _selectedBranch,
+                                  onChanged: (v) {
+                                    setState(() => _selectedBranch = v!);
+                                    Navigator.pop(context);
+                                  },
+                                  activeColor: const Color(0xFF0072DB),
+                                ),
+                              ],
                             ),
                           ),
-                          if (!isLast)
-                            Divider(
-                              height: 1,
-                              color: Colors.grey.shade200,
-                              indent: 16,
-                              endIndent: 16,
-                            ),
-                        ],
-                      );
-                    }).toList(),
-                  ),
+                        ),
+                        if (!isLast)
+                          Divider(
+                            height: 1,
+                            color: Colors.grey.shade200,
+                            indent: 16,
+                            endIndent: 16,
+                          ),
+                      ],
+                    );
+                  }).toList(),
                 ),
-                const SizedBox(height: 16),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
+  // ── Car thumbnail ─────────────────────────────
+  Widget _carThumbnail(CarEntry car) {
+    final path = car.images.isNotEmpty ? car.images[0] : null;
+    if (path == null) {
+      return Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(Icons.directions_car_outlined,
+            color: Colors.grey.shade400, size: 26),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        width: 52,
+        height: 52,
+        child: path.startsWith('assets/')
+            ? Image.asset(path, fit: BoxFit.cover)
+            : Image.file(File(path), fit: BoxFit.cover),
+      ),
+    );
+  }
+
+  // ── Build ─────────────────────────────────────
   @override
   Widget build(BuildContext context) {
+    final cars = CarStore.cars;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -189,46 +230,38 @@ class _AppointmentPageState extends State<AppointmentPage> {
         leadingWidth: 60,
         leading: Padding(
           padding: const EdgeInsets.only(left: 24),
-          child: CircleAvatar(
-            backgroundColor: Colors.white,
-            radius: 20,
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Center(
               child: Container(
-                width: 30,
-                height: 30,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey),
-                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(color: Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Icon(Icons.arrow_back_ios_rounded,
-                    size: 20, color: Colors.black),
+                    size: 15, color: Colors.black87),
               ),
             ),
           ),
         ),
         title: const Text(
-          "Цаг захиалах",
+          'Цаг захиалах',
           style: TextStyle(
-            color: Colors.black,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+              color: Colors.black,
+              fontSize: 18,
+              fontWeight: FontWeight.bold),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(
-            width: double.infinity,
-            height: 1,
-            color: Colors.grey.shade300,
-          ),
+          child: Container(height: 1, color: Colors.grey.shade200),
         ),
       ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              // ✅ Vertical only, no horizontal interference
               physics: const ClampingScrollPhysics(),
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -239,7 +272,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
+                      color: Colors.grey.shade100,
                       border: Border.all(color: Colors.grey.shade200),
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -250,7 +283,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                widget.service['title'],
+                                widget.service['title'] ?? '',
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
@@ -259,13 +292,13 @@ class _AppointmentPageState extends State<AppointmentPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                widget.service['desc'],
+                                widget.service['desc'] ?? '',
                                 style: const TextStyle(
                                     fontSize: 12, color: Colors.black45),
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Төлбөр: ${widget.service['price']}',
+                                'Төлбөр: ${widget.service['price'] ?? ''}',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   color: Color(0xFF0072DB),
@@ -333,9 +366,21 @@ class _AppointmentPageState extends State<AppointmentPage> {
                   ),
                   const SizedBox(height: 8),
 
-                  ..._cars.asMap().entries.map((entry) {
+                  // Cars from CarStore
+                  if (cars.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        'Бүртгэлтэй машин байхгүй байна.',
+                        style: TextStyle(
+                            fontSize: 13, color: Colors.grey.shade500),
+                      ),
+                    ),
+
+                  ...cars.asMap().entries.map((entry) {
                     final i = entry.key;
                     final car = entry.value;
+                    final isSelected = _selectedCar == i;
                     return GestureDetector(
                       onTap: () => setState(() => _selectedCar = i),
                       child: Container(
@@ -344,39 +389,32 @@ class _AppointmentPageState extends State<AppointmentPage> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           border: Border.all(
-                            color: _selectedCar == i
+                            color: isSelected
                                 ? const Color(0xFF0072DB)
                                 : Colors.grey.shade200,
-                            width: _selectedCar == i ? 1.5 : 1,
+                            width: isSelected ? 1.5 : 1,
                           ),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.asset(
-                                car['image'],
-                                width: 52,
-                                height: 52,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
+                            _carThumbnail(car),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    car['name'],
+                                    '${car.brand} ${car.model}',
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
+                                      color: Colors.black87,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${car['plate']}  ·  ${car['color']}  ·  ${car['year']}',
+                                    '${car.plate}  ·  ${car.color}  ·  ${car.year}',
                                     style: const TextStyle(
                                         fontSize: 12, color: Colors.black45),
                                   ),
@@ -398,7 +436,13 @@ class _AppointmentPageState extends State<AppointmentPage> {
 
                   // ── ADD NEW CAR ────────────────────────────
                   GestureDetector(
-                    onTap: () {},
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const Addcar()),
+                      );
+                      setState(() {}); // refresh car list on return
+                    },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 14),
@@ -445,8 +489,6 @@ class _AppointmentPageState extends State<AppointmentPage> {
                         color: Colors.black54),
                   ),
                   const SizedBox(height: 8),
-
-                  // ✅ Fixed height ListView for horizontal scroll — won't conflict with vertical
                   SizedBox(
                     height: 60,
                     child: ListView.builder(
@@ -459,12 +501,12 @@ class _AppointmentPageState extends State<AppointmentPage> {
                         final isLast = i == _days.length - 1;
                         return GestureDetector(
                           onTap: () {
-  if (i == _days.length - 1) {
-    _pickCustomDate(); 
-  } else {
-    setState(() => _selectedDay = i);
-  }
-},
+                            if (isLast) {
+                              _pickCustomDate();
+                            } else {
+                              setState(() => _selectedDay = i);
+                            }
+                          },
                           child: Container(
                             margin: const EdgeInsets.only(right: 8),
                             padding: const EdgeInsets.symmetric(
@@ -489,14 +531,16 @@ class _AppointmentPageState extends State<AppointmentPage> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.center,
                                   children: [
-                                  Text(
-  day['label']!,
-  style: TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-    color: isSelected ? Colors.white : Colors.black87,
-  ),
-),
+                                    Text(
+                                      day['label']!,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                                    ),
                                     Text(
                                       day['date']!,
                                       style: TextStyle(
@@ -529,55 +573,56 @@ class _AppointmentPageState extends State<AppointmentPage> {
                   const SizedBox(height: 20),
 
                   // ── TIME SELECTOR ──────────────────────────
-               const Text(
-  'Цаг товлох',
-  style: TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-    color: Colors.black54,
-  ),
-),
-const SizedBox(height: 8),
-
-SizedBox(
-  height: 44,
-  child: ListView.builder(
-    scrollDirection: Axis.horizontal,
-    primary: false,
-    physics: const BouncingScrollPhysics(),
-    itemCount: _times.length,
-    itemBuilder: (context, i) {
-      final isSelected = _selectedTime == i;
-
-      return GestureDetector(
-        onTap: () => setState(() => _selectedTime = i),
-        child: Container(
-          margin: const EdgeInsets.only(right: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF0072DB) : Colors.white,
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF0072DB)
-                  : Colors.grey.shade200,
-            ),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Center(
-            child: Text(
-              _times[i],
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: isSelected ? Colors.white : Colors.black87,
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  ),
-),
+                  const Text(
+                    'Цаг товлох',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black54),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 44,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: _times.length,
+                      itemBuilder: (context, i) {
+                        final isSelected = _selectedTime == i;
+                        return GestureDetector(
+                          onTap: () => setState(() => _selectedTime = i),
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFF0072DB)
+                                  : Colors.white,
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFF0072DB)
+                                    : Colors.grey.shade200,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Center(
+                              child: Text(
+                                _times[i],
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : Colors.black87,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
 
                   const SizedBox(height: 24),
                 ],
@@ -601,26 +646,41 @@ SizedBox(
                   elevation: 0,
                 ),
                 onPressed: () {
-  if (_selectedCar == -1) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Машин сонгоно уу')),
-    );
-    return;
-  }
+                  if (_selectedCar == -1) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: const Text('Машин сонгоно уу'),
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                      ),
+                    );
+                    return;
+                  }
 
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => PaymentPage(
-        place: widget.place,
-        service: widget.service,
-        date: _days[_selectedDay]['date']!,
-        time: _times[_selectedTime],
-        car: _cars[_selectedCar],
-      ),
-    ),
-  );
-},
+                  final car = cars[_selectedCar];
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PaymentPage(
+                        place: widget.place,
+                        service: widget.service,
+                        date: _days[_selectedDay]['date']!,
+                        time: _times[_selectedTime],
+                        car: {
+                          'name': '${car.brand} ${car.model}',
+                          'plate': car.plate,
+                          'color': car.color,
+                          'year': car.year,
+                          'image': car.images.isNotEmpty
+                              ? car.images[0] ?? ''
+                              : '',
+                        },
+                      ),
+                    ),
+                  );
+                },
                 child: const Text(
                   'Захиалга баталгаажуулах',
                   style: TextStyle(

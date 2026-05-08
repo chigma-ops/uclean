@@ -17,7 +17,13 @@ const Map<String, List<String>> _brandModels = {
   'Honda': ['Civic', 'CR-V', 'Accord', 'HR-V', 'Pilot', 'Fit'],
   'Ford': ['F-150', 'Mustang', 'Explorer', 'Ranger', 'Bronco', 'Focus'],
   'Volkswagen': ['Golf', 'Passat', 'Tiguan', 'Touareg', 'Polo', 'ID.4'],
+  'Audi': ['A3', 'A4', 'A5', 'A6', 'A7', 'Q5', 'Q7', 'Q8'],
 };
+
+const List<String> _colors = [
+  'White', 'Black', 'Silver', 'Gray', 'Red',
+  'Blue', 'Green', 'Yellow', 'Orange', 'Brown',
+];
 
 // ─────────────────────────────────────────────
 // CAR PAGE
@@ -32,8 +38,10 @@ class Car extends StatefulWidget {
 class _CarPageState extends State<Car> {
   String? selectedBrand;
   String? selectedModel;
-  final TextEditingController plateController = TextEditingController();
+  String? selectedColor;
+  String? selectedYear;
 
+  final TextEditingController plateController = TextEditingController();
   List<String?> carImages = [null, null, null];
 
   final List<Map<String, String>> _imageSlots = [
@@ -42,9 +50,17 @@ class _CarPageState extends State<Car> {
     {'label': 'Ард', 'asset': 'assets/images/Group (2).png'},
   ];
 
+  // Generate years from 1990 to current year
+  List<String> get _years {
+    final current = DateTime.now().year;
+    return List.generate(current - 1989, (i) => '${current - i}');
+  }
+
   bool get _isFormValid =>
       selectedBrand != null &&
       selectedModel != null &&
+      selectedColor != null &&
+      selectedYear != null &&
       plateController.text.trim().isNotEmpty;
 
   void _openBrandSheet() {
@@ -65,6 +81,34 @@ class _CarPageState extends State<Car> {
     );
   }
 
+  void _openColorSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _SimplePickerSheet(
+        title: 'Өнгө сонгох',
+        items: _colors,
+        selected: selectedColor,
+        onSelect: (v) => setState(() => selectedColor = v),
+      ),
+    );
+  }
+
+  void _openYearSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _SimplePickerSheet(
+        title: 'Он сонгох',
+        items: _years,
+        selected: selectedYear,
+        onSelect: (v) => setState(() => selectedYear = v),
+      ),
+    );
+  }
+
   Future<void> _pickImage(int index) async {
     final path = await Navigator.push<String>(
       context,
@@ -75,7 +119,6 @@ class _CarPageState extends State<Car> {
     }
   }
 
-  // ✅ Pop with CarEntry so Addcar receives the saved car
   void _submit() {
     if (!_isFormValid) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -96,6 +139,8 @@ class _CarPageState extends State<Car> {
         brand: selectedBrand!,
         model: selectedModel!,
         plate: plateController.text.trim().toUpperCase(),
+        color: selectedColor!,
+        year: selectedYear!,
         images: List<String?>.from(carImages),
       ),
     );
@@ -123,23 +168,21 @@ class _CarPageState extends State<Car> {
         leadingWidth: 60,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
-          child: CircleAvatar(
-            backgroundColor: Colors.white,
-            radius: 20,
-            child:  GestureDetector(
+          child: GestureDetector(
             onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade300),
-                borderRadius: BorderRadius.circular(20),
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Icon(Icons.arrow_back_ios_rounded,
+                    size: 15, color: Colors.black87),
               ),
-              child: const Icon(Icons.arrow_back_ios_rounded,
-                  size: 16, color: Colors.black87),
             ),
           ),
-          )
         ),
         title: const Text(
           'Машин нэмэх',
@@ -159,64 +202,41 @@ class _CarPageState extends State<Car> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // ── BRAND / MODEL ──
                   _fieldLabel('Брэнд загвар'),
                   const SizedBox(height: 8),
                   GestureDetector(
                     onTap: _openBrandSheet,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      height: 55,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: selectedBrand != null
-                              ? const Color(0xFF0072DB)
-                              : Colors.grey.shade300,
-                          width: selectedBrand != null ? 1.5 : 1,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        color: Colors.white,
-                      ),
-                      child: Row(
-                        children: [
-                          _iconBox(Icons.directions_car_outlined),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              selectedBrand != null
-                                  ? '$selectedBrand  ·  $selectedModel'
-                                  : 'Сонгох',
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: selectedBrand != null
-                                    ? Colors.black87
-                                    : Colors.grey.shade500,
-                                fontWeight: selectedBrand != null
-                                    ? FontWeight.w600
-                                    : FontWeight.normal,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: selectedBrand != null
-                                ? const Color(0xFF0072DB)
-                                : Colors.grey.shade500,
-                          ),
-                        ],
+                    child: _fieldBox(
+                      icon: Icons.directions_car_outlined,
+                      text: selectedBrand != null
+                          ? '$selectedBrand  ·  $selectedModel'
+                          : 'Сонгох',
+                      hasValue: selectedBrand != null,
+                      trailing: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: selectedBrand != null
+                            ? const Color(0xFF0072DB)
+                            : Colors.grey.shade500,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
 
+                  // ── PLATE ──
                   _fieldLabel('Улсын дугаар'),
                   const SizedBox(height: 8),
                   Container(
                     height: 55,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(
+                        color: plateController.text.isNotEmpty
+                            ? const Color(0xFF0072DB)
+                            : Colors.grey.shade300,
+                        width: plateController.text.isNotEmpty ? 1.5 : 1,
+                      ),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -252,8 +272,66 @@ class _CarPageState extends State<Car> {
                     ),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
 
+                  // ── COLOR + YEAR (side by side) ──
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _fieldLabel('Өнгө'),
+                            const SizedBox(height: 8),
+                            GestureDetector(
+                              onTap: _openColorSheet,
+                              child: _fieldBox(
+                                icon: Icons.palette_outlined,
+                                text: selectedColor ?? 'Сонгох',
+                                hasValue: selectedColor != null,
+                                trailing: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: selectedColor != null
+                                      ? const Color(0xFF0072DB)
+                                      : Colors.grey.shade500,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _fieldLabel('Он'),
+                            const SizedBox(height: 8),
+                            GestureDetector(
+                              onTap: _openYearSheet,
+                              child: _fieldBox(
+                                icon: Icons.calendar_today_outlined,
+                                text: selectedYear ?? 'Сонгох',
+                                hasValue: selectedYear != null,
+                                trailing: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: selectedYear != null
+                                      ? const Color(0xFF0072DB)
+                                      : Colors.grey.shade500,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // ── PHOTOS ──
                   _fieldLabel('Бодит зураг'),
                   const SizedBox(height: 4),
                   Text(
@@ -277,6 +355,7 @@ class _CarPageState extends State<Car> {
             ),
           ),
 
+          // ── SUBMIT BUTTON ──
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
             child: SizedBox(
@@ -295,7 +374,8 @@ class _CarPageState extends State<Car> {
                 child: Text(
                   'Нэмэх',
                   style: TextStyle(
-                    color: _isFormValid ? Colors.white : Colors.grey.shade500,
+                    color:
+                        _isFormValid ? Colors.white : Colors.grey.shade500,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
                   ),
@@ -321,7 +401,8 @@ class _CarPageState extends State<Car> {
         height: 90,
         decoration: BoxDecoration(
           border: Border.all(
-            color: hasImage ? const Color(0xFF0072DB) : Colors.grey.shade300,
+            color:
+                hasImage ? const Color(0xFF0072DB) : Colors.grey.shade300,
             width: hasImage ? 2 : 1,
           ),
           borderRadius: BorderRadius.circular(14),
@@ -337,11 +418,13 @@ class _CarPageState extends State<Car> {
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Image.asset(asset, height: 46, fit: BoxFit.contain),
+                          Image.asset(asset,
+                              height: 46, fit: BoxFit.contain),
                           const SizedBox(height: 4),
                           Text(label,
                               style: TextStyle(
-                                  fontSize: 10, color: Colors.grey.shade500)),
+                                  fontSize: 10,
+                                  color: Colors.grey.shade500)),
                         ],
                       ),
               ),
@@ -361,12 +444,54 @@ class _CarPageState extends State<Car> {
                             blurRadius: 4)
                       ],
                     ),
-                    child: const Icon(Icons.edit, size: 12, color: Colors.white),
+                    child: const Icon(Icons.edit,
+                        size: 12, color: Colors.white),
                   ),
                 ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  // ── Shared field box ──
+  Widget _fieldBox({
+    required IconData icon,
+    required String text,
+    required bool hasValue,
+    required Widget trailing,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      height: 55,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: hasValue ? const Color(0xFF0072DB) : Colors.grey.shade300,
+          width: hasValue ? 1.5 : 1,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+      ),
+      child: Row(
+        children: [
+          _iconBox(icon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 15,
+                color: hasValue ? Colors.black87 : Colors.grey.shade500,
+                fontWeight:
+                    hasValue ? FontWeight.w600 : FontWeight.normal,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          trailing,
+        ],
       ),
     );
   }
@@ -383,6 +508,196 @@ class _CarPageState extends State<Car> {
         ),
         child: Icon(icon, size: 18, color: const Color(0xFF0072DB)),
       );
+}
+
+// ─────────────────────────────────────────────
+// SIMPLE PICKER SHEET  (Color / Year)
+// ─────────────────────────────────────────────
+class _SimplePickerSheet extends StatefulWidget {
+  final String title;
+  final List<String> items;
+  final String? selected;
+  final void Function(String) onSelect;
+
+  const _SimplePickerSheet({
+    required this.title,
+    required this.items,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  @override
+  State<_SimplePickerSheet> createState() => _SimplePickerSheetState();
+}
+
+class _SimplePickerSheetState extends State<_SimplePickerSheet> {
+  String? _picked;
+
+  @override
+  void initState() {
+    super.initState();
+    _picked = widget.selected;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPad = MediaQuery.of(context).padding.bottom;
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.55,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Icon(Icons.close,
+                        size: 15, color: Colors.black87),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  widget.title,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView.separated(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              itemCount: widget.items.length,
+              separatorBuilder: (_, __) => Divider(
+                  height: 1, color: Colors.grey.shade100, indent: 50),
+              itemBuilder: (_, i) {
+                final item = widget.items[i];
+                final sel = _picked == item;
+                return InkWell(
+                  onTap: () => setState(() => _picked = item),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: sel
+                                ? const Color(0xFFEEF4FF)
+                                : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(Icons.check,
+                              size: 16,
+                              color: sel
+                                  ? const Color(0xFF0072DB)
+                                  : Colors.transparent),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(item,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: sel
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                                color: sel
+                                    ? const Color(0xFF0072DB)
+                                    : Colors.black87,
+                              )),
+                        ),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: sel
+                                  ? const Color(0xFF0072DB)
+                                  : Colors.grey.shade400,
+                              width: sel ? 0 : 1.5,
+                            ),
+                            color: sel
+                                ? const Color(0xFF0072DB)
+                                : Colors.transparent,
+                          ),
+                          child: sel
+                              ? const Icon(Icons.check,
+                                  size: 13, color: Colors.white)
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPad + 16),
+            child: SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _picked != null
+                    ? () {
+                        widget.onSelect(_picked!);
+                        Navigator.pop(context);
+                      }
+                    : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _picked != null
+                      ? const Color(0xFF0072DB)
+                      : Colors.grey.shade300,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                ),
+                child: Text(
+                  'Сонгох',
+                  style: TextStyle(
+                    color: _picked != null
+                        ? Colors.white
+                        : Colors.grey.shade500,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────
@@ -495,7 +810,6 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
             ),
           ),
           const SizedBox(height: 16),
-
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -524,9 +838,11 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
                         'Брэнд сонгох',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight:
-                              isBrand ? FontWeight.bold : FontWeight.normal,
-                          color: isBrand ? Colors.black87 : Colors.black38,
+                          fontWeight: isBrand
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          color:
+                              isBrand ? Colors.black87 : Colors.black38,
                         ),
                       ),
                       if (!isBrand) ...[
@@ -554,9 +870,7 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
               ],
             ),
           ),
-
           const SizedBox(height: 12),
-
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -585,9 +899,7 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
               ],
             ),
           ),
-
           const SizedBox(height: 14),
-
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Container(
@@ -599,7 +911,8 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
               child: Row(
                 children: [
                   const SizedBox(width: 12),
-                  Icon(Icons.search, color: Colors.grey.shade400, size: 20),
+                  Icon(Icons.search,
+                      color: Colors.grey.shade400, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
@@ -607,7 +920,8 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
                       onChanged: (v) => setState(() => _query = v),
                       decoration: InputDecoration(
                         hintText: 'Хайх...',
-                        hintStyle: TextStyle(color: Colors.grey.shade400),
+                        hintStyle:
+                            TextStyle(color: Colors.grey.shade400),
                         border: InputBorder.none,
                         isDense: true,
                       ),
@@ -629,9 +943,7 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
               ),
             ),
           ),
-
           const SizedBox(height: 6),
-
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
@@ -639,17 +951,17 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
                 position: Tween<Offset>(
                   begin: const Offset(0.06, 0),
                   end: Offset.zero,
-                ).animate(
-                    CurvedAnimation(parent: anim, curve: Curves.easeOut)),
+                ).animate(CurvedAnimation(
+                    parent: anim, curve: Curves.easeOut)),
                 child: FadeTransition(opacity: anim, child: child),
               ),
               child: isBrand ? _brandList() : _modelList(),
             ),
           ),
-
           if (!isBrand)
             Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPad + 16),
+              padding:
+                  EdgeInsets.fromLTRB(16, 8, 16, bottomPad + 16),
               child: SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -666,7 +978,9 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
                   child: Text(
                     'Сонгох',
                     style: TextStyle(
-                      color: _model != null ? Colors.white : Colors.grey.shade500,
+                      color: _model != null
+                          ? Colors.white
+                          : Colors.grey.shade500,
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
                     ),
@@ -686,7 +1000,7 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
       key: const ValueKey('brands'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       itemCount: list.length,
-      separatorBuilder: (_, _) =>
+      separatorBuilder: (_, __) =>
           Divider(height: 1, color: Colors.grey.shade100, indent: 56),
       itemBuilder: (_, i) {
         final b = list[i];
@@ -694,8 +1008,8 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
           label: b,
           isSelected: false,
           onTap: () => _selectBrand(b),
-          trailing:
-              Icon(Icons.chevron_right, size: 18, color: Colors.grey.shade400),
+          trailing: Icon(Icons.chevron_right,
+              size: 18, color: Colors.grey.shade400),
         );
       },
     );
@@ -708,7 +1022,7 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
       key: ValueKey('models-$_brand'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       itemCount: list.length,
-      separatorBuilder: (_, _) =>
+      separatorBuilder: (_, __) =>
           Divider(height: 1, color: Colors.grey.shade100, indent: 56),
       itemBuilder: (_, i) {
         final m = list[i];
@@ -724,7 +1038,9 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: sel ? const Color(0xFF0072DB) : Colors.grey.shade400,
+                color: sel
+                    ? const Color(0xFF0072DB)
+                    : Colors.grey.shade400,
                 width: sel ? 0 : 1.5,
               ),
               color: sel ? const Color(0xFF0072DB) : Colors.transparent,
@@ -743,7 +1059,8 @@ class _BrandPickerSheetState extends State<_BrandPickerSheet> {
           Icon(Icons.search_off, size: 48, color: Colors.grey.shade300),
           const SizedBox(height: 10),
           Text(msg,
-              style: TextStyle(color: Colors.grey.shade400, fontSize: 14)),
+              style:
+                  TextStyle(color: Colors.grey.shade400, fontSize: 14)),
         ]),
       );
 }
@@ -793,10 +1110,12 @@ class _Tile extends StatelessWidget {
               child: Text(label,
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight:
-                        isSelected ? FontWeight.w600 : FontWeight.normal,
-                    color:
-                        isSelected ? const Color(0xFF0072DB) : Colors.black87,
+                    fontWeight: isSelected
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                    color: isSelected
+                        ? const Color(0xFF0072DB)
+                        : Colors.black87,
                   )),
             ),
             trailing,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'order.dart';
+import 'homepage.dart';
 
 // ─────────────────────────────────────────────
 // PAYMENT PAGE
@@ -57,19 +58,19 @@ class _PaymentPageState extends State<PaymentPage> {
             backgroundColor: Colors.white,
             radius: 20,
             child: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey),
-                borderRadius: BorderRadius.circular(100),
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: const Icon(Icons.arrow_back_ios_rounded,
+                    size: 16, color: Colors.black),
               ),
-              child: const Icon(Icons.arrow_back_ios_rounded,
-                  size: 16, color: Colors.black),
             ),
           ),
-          )
         ),
         title: const Text(
           'Төлбөр',
@@ -137,12 +138,13 @@ class _PaymentPageState extends State<PaymentPage> {
                               ),
                               Text(
                                 '${widget.date} ${widget.time}',
-                                style: const TextStyle(color: Colors.white),
+                                style:
+                                    const TextStyle(color: Colors.white),
                               ),
                               Text(
                                 widget.car['name'] ?? '',
-                                style:
-                                    const TextStyle(color: Colors.white70),
+                                style: const TextStyle(
+                                    color: Colors.white70),
                               ),
                               Text(
                                 widget.place['name'] ?? '',
@@ -236,8 +238,6 @@ class _PaymentPageState extends State<PaymentPage> {
                   : () {
                       final method =
                           _payments[_selectedPayment]['name']!;
-
-                      // Build the confirmed order from all passed data
                       final confirmedOrder = <String, dynamic>{
                         'placeName': widget.place['name'] ?? '',
                         'placeAddress': widget.place['address'] ?? '',
@@ -249,7 +249,8 @@ class _PaymentPageState extends State<PaymentPage> {
                         'carType': widget.car['type'] ?? '',
                         'serviceName': widget.service['title'] ?? '',
                         'serviceType': widget.place['name'] ?? '',
-                        'dateTime': '${widget.date} ${widget.time}',
+                        'dateTime':
+                            '${widget.date} ${widget.time}',
                         'paymentMethod': method,
                       };
 
@@ -420,7 +421,7 @@ class SuccessPage extends StatelessWidget {
 
               const SizedBox(height: 36),
 
-              // ── Navigate to OrderPage WITH the confirmed order ──
+              // ── View Order button ──
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -432,8 +433,9 @@ class SuccessPage extends StatelessWidget {
                     elevation: 0,
                   ),
                   onPressed: () {
-                    // Pop all pages until the first route (home),
-                    // then push OrderPage with the confirmed order.
+                    // Navigate first, then fire notifier after the
+                    // route stack has settled so HomePage's listener
+                    // is active when the value changes.
                     Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(
@@ -441,6 +443,7 @@ class SuccessPage extends StatelessWidget {
                       ),
                       (route) => route.isFirst,
                     );
+                    Future.microtask(() => newBookingNotifier.value = order);
                   },
                   child: const Text(
                     'Захиалга харах',
@@ -454,7 +457,7 @@ class SuccessPage extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // ── Back to home ──
+              // ── Back to home button ──
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -465,8 +468,11 @@ class SuccessPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: () {
-                    Navigator.popUntil(
-                        context, (route) => route.isFirst);
+                    // Navigate first, then fire notifier after the
+                    // route stack has settled so HomePage's listener
+                    // is active when the value changes.
+                    Navigator.popUntil(context, (route) => route.isFirst);
+                    Future.microtask(() => newBookingNotifier.value = order);
                   },
                   child: const Text(
                     'Нүүр хуудас руу буцах',
